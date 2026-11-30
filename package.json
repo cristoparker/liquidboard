@@ -1,0 +1,26 @@
+{
+  "name": "liquid-board",
+  "productName": "Liquid Board",
+  "version": "0.1.0-beta.1",
+  "description": "Liquid Board - a glassmorphic canvas board for productivity",
+  "main": "electron/main.js",
+  "author": "Tasrif Ibnmizan",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build:mac": "electron-builder --mac",
+    "build:win": "electron-builder --win",
+    "build:all": "electron-builder --mac --win"
+  },
+  "build": {
+    "appId": "app.liquidboard.desktop",
+    "productName": "Liquid Board",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["index.html", "fonts/**", "backgrounds/**", "electron/**", "package.json"],
+    "mac": { "category": "public.app-category.productivity", "icon": "build/icon.png", "target": [{ "target": "dmg", "arch": ["arm64", "x64"] }, { "target": "zip", "arch": ["arm64", "x64"] }] },
+    "win": { "icon": "build/icon.png", "signAndEditExecutable": false, "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "zip", "arch": ["x64"] }] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  },
+  "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.1.8" }
+}
