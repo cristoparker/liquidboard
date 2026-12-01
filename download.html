@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download · Liquid Board</title>
+<meta name="description" content="Liquid Board for Windows and macOS. Sign in and your boards sync with the web.">
+<meta name="theme-color" content="#efeee9">
+<link rel="icon" type="image/png" href="build/icon.png">
+<style>
+@font-face{font-family:"Sora";font-weight:800;font-display:swap;src:url(fonts/Sora-800.ttf) format("truetype")}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1f1e1d;
+  background:radial-gradient(60% 55% at 86% 0%,rgba(140,188,245,.5),transparent 70%),radial-gradient(55% 50% at 6% 100%,rgba(238,122,166,.32),transparent 70%),linear-gradient(135deg,#e6ebf7,#f5ebf1) fixed}
+a{color:inherit}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 22px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:"Sora",system-ui,sans-serif;font-weight:800;font-size:19px}
+.brand img{width:34px;height:34px}
+.pill{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 15px;border-radius:999px;font-size:13px;font-weight:600;text-decoration:none;
+  border:1px solid rgba(255,255,255,.75);background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+main{max-width:960px;margin:0 auto;padding:30px 22px 70px;text-align:center}
+.logo{width:120px;height:120px;filter:drop-shadow(0 18px 30px rgba(20,20,60,.25))}
+h1{font-family:"Sora",system-ui,sans-serif;font-weight:800;font-size:clamp(32px,6vw,52px);letter-spacing:-.01em;margin:14px 0 8px}
+.lead{max-width:560px;margin:0 auto;color:#55534d;font-size:16.5px;line-height:1.55}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin:38px 0 18px;text-align:left}
+.card{position:relative;padding:24px;border-radius:28px;border:1px solid rgba(255,255,255,.85);
+  background:linear-gradient(150deg,rgba(255,255,255,.75),rgba(255,255,255,.45));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  box-shadow:inset 1px 1px 1px -.5px #fff,0 26px 56px -26px rgba(20,20,60,.35)}
+.card.mine{box-shadow:inset 1px 1px 1px -.5px #fff,0 0 0 2px rgba(55,138,221,.45),0 26px 56px -26px rgba(20,20,60,.35)}
+.card .os{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.card .os svg{width:34px;height:34px}
+.card h2{margin:0;font-size:21px}
+.card .meta{margin:4px 0 18px;color:#6b6962;font-size:13px;min-height:18px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:46px;margin-top:10px;border-radius:14px;border:0;font:inherit;font-weight:650;font-size:14.5px;text-decoration:none;cursor:pointer;background:#1f1e1d;color:#fff}
+.btn.soft{background:rgba(20,20,40,.07);color:#1f1e1d}
+.btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+.btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tag{position:absolute;right:18px;top:18px;height:22px;padding:0 9px;border-radius:999px;display:none;align-items:center;font-size:11px;font-weight:700;background:rgba(55,138,221,.14);color:#2a6bb5}
+.card.mine .tag{display:inline-flex}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:30px 0 0;text-align:left}
+.feat div{padding:18px;border-radius:22px;background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.7)}
+.feat b{display:block;margin-bottom:4px}
+.feat span{color:#5f5d57;font-size:13.5px;line-height:1.5}
+.note{margin:26px auto 0;max-width:680px;padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.7);text-align:left;font-size:13px;color:#55534d;line-height:1.6}
+.note code{background:rgba(0,0,0,.06);padding:1px 6px;border-radius:6px}
+.miss{display:none;margin:22px auto 0;max-width:560px;padding:12px 16px;border-radius:14px;background:rgba(240,140,0,.14);color:#8a4b00;font-size:13.5px}
+footer{margin-top:40px;font-size:12.5px;color:#8a887f}
+@media (prefers-color-scheme:dark){
+  body{color:#e8e8ee;background:radial-gradient(60% 55% at 86% 0%,rgba(91,155,234,.2),transparent 70%),linear-gradient(135deg,#16171e,#1d1b24) fixed}
+  .pill,.card,.feat div,.note{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.06)}
+  .lead,.card .meta,.feat span,.note{color:#b4b4c0}
+  .btn{background:#f2f2f6;color:#15161c}.btn.soft{background:rgba(255,255,255,.09);color:#e8e8ee}
+  .note code{background:rgba(255,255,255,.1)}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><img src="build/icon.png" alt="">Liquid Board</a>
+  <a class="pill" href="/">Open in browser</a>
+</header>
+<main>
+  <img class="logo" src="build/icon.png" alt="">
+  <h1>Liquid Board for desktop</h1>
+  <p class="lead">The same boards, as a fast native app for Windows and macOS. Sign in with Google or your email and every board stays in sync with the web — edit in the app, see it on the website instantly.</p>
+  <div class="miss" id="miss">That installer isn’t published yet. Please check back soon.</div>
+
+  <div class="cards">
+    <div class="card" id="c-win">
+      <span class="tag">Your system</span>
+      <div class="os"><svg viewBox="0 0 24 24"><path fill="#0078d4" d="M3 5.3 10.4 4.3v7.1H3zM11.3 4.2 21 2.8v8.6h-9.7zM3 12.3h7.4v7.2L3 18.5zM11.3 12.3H21v8.8l-9.7-1.4z"/></svg><h2>Windows</h2></div>
+      <div class="meta" id="m-win">Windows 10 and 11 · 64-bit</div>
+      <a class="btn" id="b-win" href="/download/windows"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>Download for Windows</a>
+    </div>
+    <div class="card" id="c-mac">
+      <span class="tag">Your system</span>
+      <div class="os"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.9-.9-3.1-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3.1.7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.7 0 0-2.5-1-2.5-3.7zM14.1 5.8c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.7-1.3z"/></svg><h2>macOS</h2></div>
+      <div class="meta" id="m-mac">macOS 11 Big Sur or newer</div>
+      <a class="btn" id="b-arm" href="/download/mac-arm64"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>Apple Silicon (M1–M4)</a>
+      <a class="btn soft" id="b-x64" href="/download/mac-x64"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>Intel Mac</a>
+    </div>
+  </div>
+
+  <div class="feat">
+    <div><b>Sync everywhere</b><span>Boards you change in the app show up on the website and on your other computers within seconds.</span></div>
+    <div><b>Share and teams</b><span>Invite people to a board as viewer or editor, or create a team so your whole studio works on the same boards.</span></div>
+    <div><b>Always up to date</b><span>The app tells you when a new version is out and updates itself with one click.</span></div>
+    <div><b>Works offline</b><span>Keep working without internet; your changes sync as soon as you’re back online.</span></div>
+  </div>
+
+  <div class="note">
+    <b>First launch on macOS:</b> if macOS says the app “can’t be opened” or “is damaged”, open <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>, or run <code>xattr -cr "/Applications/Liquid Board.app"</code> in Terminal once.<br>
+    <b>On Windows:</b> if SmartScreen shows “Windows protected your PC”, click <b>More info → Run anyway</b>.
+  </div>
+
+  <footer><a href="/privacy">Privacy Policy</a> · <a href="/tos">Terms of Service</a></footer>
+</main>
+<script>
+(function () {
+  var ua = navigator.userAgent, isMac = /Mac/i.test(navigator.platform || ua) && !/iPhone|iPad/.test(ua), isWin = /Win/i.test(navigator.platform || ua);
+  if (isMac || isWin) document.getElementById(isMac ? 'c-mac' : 'c-win').classList.add('mine');
+  if (/missing=/.test(location.search)) document.getElementById('miss').style.display = 'block';
+  fetch('/api/app/downloads').then(function (r) { return r.json(); }).then(function (d) {
+    function set(btn, info, metaId, base) {
+      var b = document.getElementById(btn);
+      if (!info) { b.setAttribute('aria-disabled', 'true'); b.lastChild.textContent += ' — coming soon'; return; }
+      if (metaId) document.getElementById(metaId).textContent = base + ' · Version ' + info.version + (info.date ? ' · ' + new Date(info.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+    }
+    set('b-win', d.windows, 'm-win', 'Windows 10 and 11 · 64-bit');
+    set('b-arm', d['mac-arm64'], 'm-mac', 'macOS 11 or newer');
+    set('b-x64', d['mac-x64'], d['mac-arm64'] ? null : 'm-mac', 'macOS 11 or newer');
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>

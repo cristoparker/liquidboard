@@ -6,7 +6,7 @@ module.exports = {
   appId: 'app.liquidboard.desktop',
   productName: 'Liquid Board',
   directories: { output: 'dist', buildResources: 'build' },
-  files: ['index.html', 'cloud.js', 'fonts/**', 'backgrounds/**', 'electron/**', 'build/icon.png', 'app.config.json', 'package.json'],
+  files: ['index.html', 'cloud.js', 'cloud-ui.js', 'live.js', 'fonts/**', 'backgrounds/**', 'electron/**', 'build/icon.png', 'app.config.json', 'package.json'],
   // electron-updater "generic" provider: latest.yml / latest-mac.yml + installers served by the Worker from R2
   publish: [{ provider: 'generic', url: cfg.updatesUrl }],
   mac: {

@@ -1271,9 +1271,6 @@ html[data-noblur][data-dui] #bgp,html[data-noblur][data-dui] .lp,html[data-noblu
 <use href="#lbp" fill="#fff" filter="url(#lbhi)"/>
 </svg></h1>
     <p class="mtag" data-nolang>a macOS style glassmorphic canvas board for productivity</p>
-    <p class="mcredit"><span>ডিজাইন বাই</span> <b data-nolang>TASRIF IBNMIZAN</b></p>
-    <p class="mver" data-nolang>v0.1.0 · Beta</p>
-    <p class="mver" data-nolang style="margin-top:6px;text-transform:none;letter-spacing:.02em"><a href="https://liquidboard.devsuki.com/privacy" target="_blank" rel="noopener" style="color:inherit">Privacy Policy</a> · <a href="https://liquidboard.devsuki.com/tos" target="_blank" rel="noopener" style="color:inherit">Terms of Service</a></p>
     <section class="mpanel">
       <div class="mhrow"><p class="mhead">আপনার বোর্ডসমূহ</p><div class="macts"><button id="impbtn">ইমপোর্ট</button><button id="bakbtn">সব বোর্ড ব্যাকআপ</button></div></div>
       <div id="mlist" class="mgrid"></div>
@@ -3588,7 +3585,7 @@ function renderMenu(){
     const name=E('div','mname',{title:tr('নাম বদলাতে ডাবল ক্লিক করুন'),text:b.name||tr('আমার বোর্ড')});
     const meta=E('div','mmeta',{text:nfmt(n)+tr(' টি আইটেম')+' · '+new Date(b.updated).toLocaleDateString(LANG==='en'?'en-US':'bn-BD',{day:'numeric',month:'short'})});
     const del=E('button','mdel',{text:tr('বোর্ড মুছুন'),'aria-label':tr('বোর্ড মুছুন')});
-    const card=E('div','mcard',{role:'button',tabindex:'0'},[prev,E('div','minfo',null,[name,meta]),del]);
+    const card=E('div','mcard',{role:'button',tabindex:'0','data-id':b.id},[prev,E('div','minfo',null,[name,meta]),del]);
     const commit=()=>{name.contentEditable='false';const v=name.textContent.trim();const a=readIdx()||[],e=a.find(x=>x.id===b.id);if(e){e.name=v;writeIdx(a)}name.textContent=v||tr('আমার বোর্ড')};
     name.ondblclick=e=>{e.stopPropagation();name.contentEditable='true';name.focus();const r=document.createRange();r.selectNodeContents(name);const sl=getSelection();sl.removeAllRanges();sl.addRange(r)};
     name.onblur=commit;name.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();name.blur()}e.stopPropagation()};
@@ -3713,5 +3710,7 @@ setLang(LANG);
 setTool('select');
 </script>
 <script src="cloud.js"></script>
+<script src="cloud-ui.js"></script>
+<script src="live.js"></script>
 </body>
 </html>

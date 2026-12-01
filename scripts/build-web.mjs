@@ -10,7 +10,7 @@ const OUT = join(ROOT, 'web-dist');
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 
-for (const f of ['index.html', 'cloud.js', 'privacy.html', 'tos.html']) cpSync(join(ROOT, f), join(OUT, f));
+for (const f of ['index.html', 'cloud.js', 'cloud-ui.js', 'live.js', 'privacy.html', 'tos.html', 'download.html']) cpSync(join(ROOT, f), join(OUT, f));
 for (const d of ['fonts', 'backgrounds']) cpSync(join(ROOT, d), join(OUT, d), { recursive: true });
 mkdirSync(join(OUT, 'build'), { recursive: true });
 cpSync(join(ROOT, 'build', 'icon.png'), join(OUT, 'build', 'icon.png'));
@@ -34,6 +34,10 @@ writeFileSync(join(OUT, '_headers'), `/*
 /
   Cache-Control: no-cache
 /cloud.js
+  Cache-Control: no-cache
+/cloud-ui.js
+  Cache-Control: no-cache
+/live.js
   Cache-Control: no-cache
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable

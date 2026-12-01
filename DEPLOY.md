@@ -150,6 +150,41 @@ $env:ADMIN_TOKEN="তোমার-admin-token"; npm run release -- --notes "ন�
 
 **macOS নোট:** macOS শুধু code-signed অ্যাপেই অটো-আপডেট বসায়। Apple Developer ID দিয়ে সাইন না করা পর্যন্ত Mac ইউজারদের আপডেট উইন্ডোতে "ডাউনলোড পেজ খুলুন" আসবে, তাই `--url` দিয়ে রাখো। Windows-এ সাইন ছাড়াও অটো-আপডেট চলে, তবে প্রথমবার ইনস্টলের সময় SmartScreen সতর্কতা দেখাবে।
 
+### GitHub থেকে Windows + Mac একসাথে রিলিজ (রেকমেন্ডেড)
+
+Mac build শুধু Mac-এ বানানো যায়, তাই দুইটাই GitHub Actions করে ([.github/workflows/desktop-release.yml](.github/workflows/desktop-release.yml))।
+
+একবারের সেটআপ: রিপো → **Settings → Secrets and variables → Actions → New repository secret**, তিনটা secret দাও:
+
+| Secret | কোথা থেকে |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | Cloudflare → My Profile → API Tokens → Create Token → **Custom token**, permission: *Account → Workers R2 Storage → Edit* |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare dashboard-এর ডানদিকে "Account ID" |
+| `ADMIN_TOKEN` | Worker-এ যে `ADMIN_TOKEN` secret দিয়েছিলে, একই মান |
+
+প্রতিবার রিলিজ:
+1. `package.json`-এ `"version"` বাড়িয়ে push করো।
+2. GitHub → **Actions → Desktop release → Run workflow** চাপো (notes লিখে দিতে পারো)। অথবা একটা tag push করো, যেমন `v0.3.0`।
+3. ১০–১৫ মিনিট পর installer-গুলো R2-তে চলে যাবে, `/download` পেজে দেখাবে, আর পুরনো অ্যাপগুলোতে আপডেট পপ আপ আসবে।
+
+---
+
+## টিম, শেয়ার আর রিয়েল-টাইম
+
+- **Account পেজ** (মেনুতে নাম বা ছবিতে ক্লিক): নিজের সব বোর্ড, টিম, প্রোফাইল, কোন কোন ডিভাইসে লগইন আছে।
+- **শেয়ার:** বোর্ডের শেয়ার বাটন থেকে ইমেইল দিয়ে **শুধু দেখতে পারবে** বা **এডিট করতে পারবে** হিসেবে দেওয়া যায়। যার অ্যাকাউন্ট এখনো নেই, সে ওই ইমেইল দিয়ে সাইন আপ করলেই অ্যাক্সেস পেয়ে যায়।
+- **টিম / অর্গানাইজেশন:** owner, admin (সদস্য আর বোর্ড ম্যানেজ), member (এডিট), viewer (শুধু দেখা)। টিমের বোর্ড টিমের সবাই পায়। নিজের বোর্ড শেয়ার মেনু থেকে টিমে সরানো যায়।
+- **রিয়েল-টাইম:** একই বোর্ড যারা খুলে রেখেছে, তারা উপরে একে অপরের avatar দেখে, মাউস কার্সর দেখে (নাম আর রঙসহ), কেউ কার্ড টানলে সেটা সবার স্ক্রিনে সাথে সাথে নড়ে, আর কেউ কিছু সিলেক্ট করলে তার নাম কার্ডের ওপর দেখায়। Avatar-এ ক্লিক করলে তার কার্সরের কাছে চলে যাওয়া যায়।
+  - চলে প্রতিটা বোর্ডের জন্য একটা Cloudflare **Durable Object** (`BoardRoom`, [server/src/room.js](server/src/room.js)) দিয়ে, WebSocket-এ। `wrangler.toml`-এ আছে, deploy-এর সময় নিজে থেকেই তৈরি হয়, dashboard-এ কিছু করতে হয় না।
+  - নেটওয়ার্কে দেরি বা প্যাকেট হারালেও যাতে কাঁপাকাঁপি না হয়, গেমের মতো ~৯০ ms পেছনে interpolation আর দেরি হলে ১৫০ ms পর্যন্ত prediction (dead reckoning) করা হয়। পরীক্ষা: `node scripts/live-smoothing-test.mjs`।
+  - কেউ সেভ করলে সার্ভার রুমে খবর দেয়, বাকিরা সাথে সাথে নতুন ভার্সন নিয়ে নেয়। দুইজন একই সময়ে **আলাদা কার্ড** এডিট করলে দুইজনেরটাই থাকে (কার্ড ধরে ধরে merge হয়)। একই কার্ড দুইজন একসাথে বদলালে শেষে যে সেভ করে তারটা থাকে।
+  - Viewer-রা কার্সর দেখাতে পারে, কিন্তু কিছু সরাতে পারে না। কারো অ্যাক্সেস সরালে বা বোর্ড মুছলে তার লাইভ সংযোগও সাথে সাথে কেটে যায়।
+- **ডেটাবেস migration:** টিম আর শেয়ারের জন্য `server/migrations/0002_sharing_teams.sql`। নতুন migration যোগ হলে deploy-এর আগে চালাও:
+
+```powershell
+npm run db:migrate
+```
+
 ---
 
 ## সিঙ্ক কীভাবে কাজ করে

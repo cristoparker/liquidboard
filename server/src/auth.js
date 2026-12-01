@@ -3,6 +3,7 @@ import {
   HttpError, json, readJson, now, randomToken, randomId, sha256, hashPassword, verifyPassword,
   normEmail, checkPassword, cleanName, getCookie, cookie, escapeHtml
 } from './lib.js';
+import { deleteTeam } from './teams.js';
 
 export const SESSION_COOKIE = 'lb_session';
 const SESSION_TTL = 30 * 24 * 3600 * 1000;      // 30 days, sliding
@@ -25,7 +26,8 @@ async function createSession(env, userId, client, req) {
   return token;
 }
 
-function sessionToken(req) {
+function sessionToken(req, ctx) {
+  if (ctx && ctx.bearer) return ctx.bearer;            // desktop WebSocket: token arrives as a subprotocol
   const h = req.headers.get('authorization') || '';
   if (h.startsWith('Bearer ')) return h.slice(7).trim();
   return getCookie(req, SESSION_COOKIE);
@@ -34,7 +36,7 @@ function sessionToken(req) {
 /* Returns { user, tokenHash } or null. Slides the expiry at most once a day. */
 export async function getSession(ctx) {
   if (ctx._session !== undefined) return ctx._session;
-  const token = sessionToken(ctx.req);
+  const token = sessionToken(ctx.req, ctx);
   ctx._session = null;
   if (!token || token.length > 200) return null;
   const th = await sha256(token);
@@ -181,6 +183,21 @@ export async function changePassword(ctx) {
   return json({ ok: true });
 }
 
+/* POST /api/auth/sessions/revoke-others -> sign out every other device */
+export async function revokeOtherSessions(ctx) {
+  const user = await requireUser(ctx);
+  const r = await ctx.env.DB.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?').bind(user.id, ctx._session.tokenHash).run();
+  return json({ ok: true, signedOut: r.meta.changes || 0 });
+}
+
+/* GET /api/auth/sessions -> how many devices are signed in */
+export async function sessions(ctx) {
+  const user = await requireUser(ctx);
+  const { results } = await ctx.env.DB.prepare('SELECT client, user_agent, created, last_seen, token_hash FROM sessions WHERE user_id = ? AND expires > ? ORDER BY last_seen DESC')
+    .bind(user.id, now()).all();
+  return json({ sessions: results.map(s => ({ client: s.client, userAgent: s.user_agent, created: s.created, lastSeen: s.last_seen, current: s.token_hash === ctx._session.tokenHash })) });
+}
+
 export async function forgotPassword(ctx) {
   if (!mailEnabled(ctx.env)) throw new HttpError(501, 'mail_disabled', 'Password reset by email is not set up yet');
   const b = await readJson(ctx.req);
@@ -229,10 +246,22 @@ export async function deleteAccount(ctx) {
   const b = await readJson(ctx.req);
   if (user.password_hash && !(await verifyPassword(String(b.password || ''), user.password_hash)))
     throw new HttpError(401, 'bad_credentials', 'Password is wrong');
-  if (!user.password_hash && b.confirm !== user.email) throw new HttpError(400, 'confirm_email', 'Type your email to confirm');
+  if (!user.password_hash && String(b.confirm || '').toLowerCase() !== user.email.toLowerCase()) throw new HttpError(400, 'confirm_email', 'Type your email to confirm');
+  // teams this user owns: refuse while other people are in them (they'd lose their boards)
+  const owned = (await ctx.env.DB.prepare(
+    'SELECT t.id, t.name, (SELECT COUNT(*) FROM team_members m WHERE m.team_id = t.id) AS n FROM teams t WHERE t.owner_id = ?'
+  ).bind(user.id).all()).results;
+  const busy = owned.filter(t => t.n > 1);
+  if (busy.length) throw new HttpError(409, 'owns_teams', `You own teams with other members (${busy.map(t => t.name).join(', ')}). Delete those teams first.`);
+  for (const t of owned) await deleteTeam(ctx.env, t.id, user.id);
+  const mine = 'SELECT id FROM boards WHERE owner_type = \'user\' AND owner_id = ?';
   await ctx.env.DB.batch([
-    ctx.env.DB.prepare('DELETE FROM board_chunks WHERE user_id = ?').bind(user.id),
-    ctx.env.DB.prepare('DELETE FROM boards WHERE user_id = ?').bind(user.id),
+    ctx.env.DB.prepare(`DELETE FROM board_chunks WHERE board_id IN (${mine})`).bind(user.id),
+    ctx.env.DB.prepare(`DELETE FROM board_shares WHERE board_id IN (${mine})`).bind(user.id),
+    ctx.env.DB.prepare(`DELETE FROM invites WHERE kind = 'board' AND target_id IN (${mine})`).bind(user.id),
+    ctx.env.DB.prepare('DELETE FROM boards WHERE owner_type = \'user\' AND owner_id = ?').bind(user.id),
+    ctx.env.DB.prepare('DELETE FROM board_shares WHERE user_id = ?').bind(user.id),
+    ctx.env.DB.prepare('DELETE FROM team_members WHERE user_id = ?').bind(user.id),
     ctx.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
     ctx.env.DB.prepare('DELETE FROM email_tokens WHERE user_id = ?').bind(user.id),
     ctx.env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id)

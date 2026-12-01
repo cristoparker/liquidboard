@@ -9,7 +9,7 @@ workers_dev = true
 # So a plain `npx wrangler deploy` (e.g. Cloudflare Workers Builds) always ships the current website files.
 [build]
 command = "node scripts/build-web.mjs"
-watch_dir = ["index.html", "cloud.js", "scripts"]
+watch_dir = ["index.html", "cloud.js", "cloud-ui.js", "live.js", "download.html", "scripts"]
 
 # Website files
 [assets]
@@ -30,6 +30,16 @@ migrations_dir = "server/migrations"
 [[r2_buckets]]
 binding = "UPDATES"
 bucket_name = "liquid-board-updates"
+
+# Realtime rooms (live cursors, live dragging, instant "board changed" notices): one Durable Object per board.
+# Created automatically on deploy; nothing to set up in the dashboard.
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "BoardRoom"
+
+[[migrations]]
+tag = "v1-rooms"
+new_sqlite_classes = ["BoardRoom"]
 
 [triggers]
 crons = ["17 3 * * *"]   # daily cleanup of expired sessions/tokens

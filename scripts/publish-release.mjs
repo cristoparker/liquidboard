@@ -15,7 +15,7 @@
      --url https://…    manual download page shown when auto-update can't run
      --skip-upload      only update the policy (files already uploaded)
      --bucket NAME      R2 bucket (default liquid-board-updates) */
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -62,6 +62,10 @@ if (!opt('skip-upload', false)) {
   const manifests = ['latest.yml', 'latest-mac.yml', 'latest-linux.yml'].filter(m => existsSync(join(DIST, m)));
   if (!manifests.length) { console.error('No latest*.yml in dist/. Run npm run build:win / build:mac first.'); process.exit(1); }
   const binaries = [...new Set(manifests.flatMap(manifestFiles))];
+  // the download page offers the .dmg / .exe installers even when the update manifest only lists the .zip
+  for (const f of readdirSync(DIST)) {
+    if (/\.(dmg|exe)$/i.test(f) && f.includes(version) && !binaries.some(b => basename(b) === f)) binaries.push(join(DIST, f));
+  }
   // binaries first, manifests last: a client must never see a manifest that points at a file that isn't there yet
   for (const f of binaries) {
     console.log('↑', basename(f));

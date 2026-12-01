@@ -69,6 +69,55 @@ export async function listReleases(ctx) {
   return json({ releases: results });
 }
 
+/* ---- download page support: find the newest installer of each kind in the R2 feed ---- */
+async function manifest(env, name) {
+  if (!env.UPDATES) return null;
+  const obj = await env.UPDATES.get(name);
+  if (!obj) return null;
+  const text = await obj.text();
+  const version = ((text.match(/^version:\s*(.+)$/m) || [])[1] || '').trim().replace(/^['"]|['"]$/g, '');
+  const files = [...text.matchAll(/^\s*-\s*url:\s*(.+)$/gm)].map(m => m[1].trim().replace(/^['"]|['"]$/g, ''));
+  const path = ((text.match(/^path:\s*(.+)$/m) || [])[1] || '').trim().replace(/^['"]|['"]$/g, '');
+  const date = ((text.match(/^releaseDate:\s*(.+)$/m) || [])[1] || '').trim().replace(/^['"]|['"]$/g, '');
+  return { version, files: path && !files.includes(path) ? [path, ...files] : files, date };
+}
+
+async function pickInstaller(env, target) {
+  if (target === 'windows') {
+    const m = await manifest(env, 'latest.yml');
+    const f = m && m.files.find(x => /\.exe$/i.test(x));
+    return f ? { file: f, version: m.version, date: m.date } : null;
+  }
+  const arch = target === 'mac-arm64' ? 'arm64' : 'x64';
+  const m = await manifest(env, 'latest-mac.yml');
+  if (!m) return null;
+  let f = m.files.find(x => /\.dmg$/i.test(x) && x.includes(arch));
+  if (!f) {
+    // latest-mac.yml sometimes lists only the zips: look for the dmg next to them
+    const guess = `Liquid-Board-${m.version}-${arch}.dmg`;
+    if (await env.UPDATES.head(guess)) f = guess;
+  }
+  if (!f) f = m.files.find(x => /\.zip$/i.test(x) && x.includes(arch));
+  return f ? { file: f, version: m.version, date: m.date } : null;
+}
+
+/* GET /api/app/downloads -> what the download page can offer */
+export async function downloads(ctx) {
+  const out = {};
+  for (const t of ['windows', 'mac-arm64', 'mac-x64']) {
+    const p = await pickInstaller(ctx.env, t).catch(() => null);
+    out[t] = p ? { version: p.version, file: p.file, date: p.date, url: `/download/${t}` } : null;
+  }
+  return json(out, 200, { 'cache-control': 'public, max-age=60' });
+}
+
+/* GET /download/windows | /download/mac-arm64 | /download/mac-x64 -> 302 to the newest installer */
+export async function downloadRedirect(ctx, target) {
+  const p = await pickInstaller(ctx.env, target).catch(() => null);
+  if (!p) return new Response(null, { status: 302, headers: { location: '/download?missing=' + target, 'cache-control': 'no-store' } });
+  return new Response(null, { status: 302, headers: { location: '/updates/' + encodeURIComponent(p.file), 'cache-control': 'no-store' } });
+}
+
 /* electron-updater "generic" feed. Files are uploaded by scripts/publish-release.mjs. */
 export async function updateFile(ctx, key) {
   if (!ctx.env.UPDATES) return new Response('Update hosting is not configured', { status: 404 });

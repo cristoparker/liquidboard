@@ -1,7 +1,7 @@
 {
   "name": "liquid-board",
   "productName": "Liquid Board",
-  "version": "0.1.0-beta.1",
+  "version": "0.2.0",
   "description": "Liquid Board - a glassmorphic canvas board for productivity",
   "main": "electron/main.js",
   "author": "Tasrif Ibnmizan",

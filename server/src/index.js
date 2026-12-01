@@ -4,6 +4,8 @@ import { HttpError, json, now } from './lib.js';
 import * as auth from './auth.js';
 import * as boards from './boards.js';
 import * as releases from './releases.js';
+import * as teams from './teams.js';
+export { BoardRoom } from './room.js';
 
 const DESKTOP_ORIGIN = 'app://liquid';
 
@@ -67,16 +69,33 @@ const ROUTES = [
   ['GET', /^\/api\/auth\/google\/callback$/, auth.googleCallback],
   ['POST', /^\/api\/auth\/desktop\/poll$/, auth.desktopPoll],
 
+  ['GET', /^\/api\/auth\/sessions$/, auth.sessions],
+  ['POST', /^\/api\/auth\/sessions\/revoke-others$/, auth.revokeOtherSessions],
+
   ['GET', /^\/api\/boards$/, boards.list],
   ['GET', /^\/api\/boards\/([^/]+)$/, boards.get],
   ['PUT', /^\/api\/boards\/([^/]+)$/, boards.put],
   ['DELETE', /^\/api\/boards\/([^/]+)$/, boards.remove],
+  ['POST', /^\/api\/boards\/([^/]+)\/move$/, boards.move],
+  ['GET', /^\/api\/boards\/([^/]+)\/access$/, boards.access],
+  ['POST', /^\/api\/boards\/([^/]+)\/access$/, boards.share],
+  ['DELETE', /^\/api\/boards\/([^/]+)\/access$/, boards.unshare],
+
+  ['GET', /^\/api\/teams$/, teams.list],
+  ['POST', /^\/api\/teams$/, teams.create],
+  ['GET', /^\/api\/teams\/([^/]+)$/, teams.get],
+  ['PATCH', /^\/api\/teams\/([^/]+)$/, teams.update],
+  ['DELETE', /^\/api\/teams\/([^/]+)$/, teams.remove],
+  ['POST', /^\/api\/teams\/([^/]+)\/members$/, teams.addMember],
+  ['DELETE', /^\/api\/teams\/([^/]+)\/members$/, teams.removeMember],
+
+  ['GET', /^\/api\/app\/downloads$/, releases.downloads],
 
   ['GET', /^\/api\/admin\/releases$/, releases.listReleases],
   ['POST', /^\/api\/admin\/releases$/, releases.publish]
 ];
 /* routes an outdated desktop build may still call (so it can find out it must update) */
-const ALWAYS_ALLOWED = /^\/api\/(health|config|app\/version)$/;
+const ALWAYS_ALLOWED = /^\/api\/(health|config|app\/version|app\/downloads)$/;
 
 async function handleApi(ctx) {
   const { req, url } = ctx;
@@ -110,6 +129,20 @@ export default {
       waitUntil: p => ectx.waitUntil(p)
     };
 
+    const liveM = /^\/api\/boards\/([^/]+)\/live$/.exec(url.pathname);
+    if (liveM) {
+      try {
+        if (!env.DB) throw new HttpError(500, 'no_db', 'D1 binding "DB" is missing');
+        const outdated = await releases.isOutdated(env, ctx.client);
+        if (outdated) throw new HttpError(426, 'update_required', 'Please update Liquid Board');
+        return await boards.live(ctx, liveM[1]);
+      } catch (e) {
+        if (e instanceof HttpError) return json({ error: e.code, message: e.message }, e.status);
+        console.error(e && e.stack || e);
+        return json({ error: 'server_error', message: 'Something went wrong' }, 500);
+      }
+    }
+
     if (url.pathname.startsWith('/api/')) {
       let res;
       try {
@@ -125,6 +158,8 @@ export default {
     }
 
     if (url.pathname.startsWith('/updates/')) return releases.updateFile(ctx, url.pathname.slice('/updates/'.length));
+    const dl = /^\/download\/(windows|mac-arm64|mac-x64)\/?$/.exec(url.pathname);
+    if (dl) return releases.downloadRedirect(ctx, dl[1]);
 
     if (env.ASSETS) return env.ASSETS.fetch(req);
     return new Response('Not found', { status: 404 });
