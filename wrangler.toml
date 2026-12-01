@@ -15,7 +15,7 @@ binding = "ASSETS"
 [[d1_databases]]
 binding = "DB"
 database_name = "liquid-board"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "b41afdcb-2a1d-4fb4-94ba-a950fb793d59"
 migrations_dir = "server/migrations"
 
 # R2 bucket that holds the desktop installers + latest.yml for auto-update.
