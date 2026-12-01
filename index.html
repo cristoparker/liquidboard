@@ -3,7 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<style>@font-face{font-family:"Sora";font-weight:800;font-style:normal;font-display:swap;src:url(fonts/Sora-800.ttf) format("truetype")}</style><title>কনসেপ্ট বোর্ড</title>
+<style>@font-face{font-family:"Sora";font-weight:800;font-style:normal;font-display:swap;src:url(fonts/Sora-800.ttf) format("truetype")}</style><title>Liquid Board</title>
+<meta name="description" content="Liquid Board — a glassmorphic canvas board for productivity. Sync your boards between the web and the desktop app.">
+<meta name="theme-color" content="#efeee9">
+<link rel="icon" type="image/png" href="build/icon.png">
+<link rel="apple-touch-icon" href="build/icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <script>if(window.WB_NATIVE){document.documentElement.setAttribute('data-native','');document.documentElement.setAttribute('data-plat',WB_NATIVE.platform||'')}</script>
 <style>
 :root{
@@ -1301,8 +1306,9 @@ const Store={
   get(k){try{return JSON.parse(KV.getItem(k))}catch(_){return null}},
   set(k,v){try{KV.setItem(k,JSON.stringify(v));return true}catch(_){return false}},
   remove(k){try{KV.removeItem(k)}catch(_){}},
-  index:{read(){const a=Store.get('wb-index');return Array.isArray(a)?a:null},write(a){return Store.set('wb-index',a)}},
-  board:{load(id){return Store.get('wb-board-'+id)},save(id,st){return Store.set('wb-board-'+id,st)},remove(id){Store.remove('wb-board-'+id)}}
+  /* window.LBCloud (cloud.js) is told about every board/index change so it can sync them to the account */
+  index:{read(){const a=Store.get('wb-index');return Array.isArray(a)?a:null},write(a){const ok=Store.set('wb-index',a);if(ok&&window.LBCloud)LBCloud.onIndexWritten(a);return ok}},
+  board:{load(id){return Store.get('wb-board-'+id)},save(id,st){const ok=Store.set('wb-board-'+id,st);if(ok&&window.LBCloud)LBCloud.onBoardSaved(id);return ok},remove(id){Store.remove('wb-board-'+id);if(window.LBCloud)LBCloud.onBoardRemoved(id)}}
 };
 let LANG=Store.raw('concept-board-lang')==='en'?'en':'bn';
 /* "all UI animations off": every transition/animation is removed and things just snap. Default follows the OS "reduce motion" setting. */
@@ -1346,6 +1352,8 @@ function setLang(l){
 }
 
 const uid=()=>Math.random().toString(36).slice(2,9);
+/* board ids must be unique across every device of an account, not just this one */
+const newBoardId=()=>'b'+Date.now().toString(36)+Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>(x%36).toString(36)).join('');
 /* one shared colour palette for every colour picker: none, white, black, orange, green, blue, purple */
 const PAL=[['none','রং নেই',''],['white','সাদা','#ffffff'],['black','কালো','#111111'],['orange','কমলা','#f08c00'],['green','সবুজ','#2f9e44'],['blue','নীল','#378add'],['purple','বেগুনি','#7c4dff']];
 const PAL_RGB={white:[255,255,255],black:[17,17,17],orange:[240,140,0],green:[47,158,68],blue:[55,138,221],purple:[124,77,255]};
@@ -1394,6 +1402,7 @@ function load(){return BOARD_ID?Store.board.load(BOARD_ID):null}
 let st,warned=false;
 function persist(){
   if(!KEY)return;
+  if(!(readIdx()||[]).some(x=>x.id===BOARD_ID))return; /* board was deleted (here or on another device): don't resurrect it */
   if(Store.board.save(BOARD_ID,state)){warned=false;const ix=readIdx()||[],e=ix.find(x=>x.id===BOARD_ID);if(e){e.updated=Date.now();writeIdx(ix)}}
   else if(!warned){warned=true;toast(tr('সেভ করা যায়নি: ব্রাউজারের স্টোরেজ বন্ধ বা ভর্তি। ছবির সাইজ কমান।'))}
 }
@@ -3537,7 +3546,7 @@ function boardName(id){const b=(readIdx()||[]).find(x=>x.id===id);return b&&b.na
 function openBoard(id){location.hash='b='+id;location.reload()}
 function goMenu(){clearTimeout(st);persist();history.replaceState(null,'',location.pathname+location.search);location.reload()}
 function newBoard(){
-  const ix=readIdx()||[],id='b'+Date.now().toString(36);
+  const ix=readIdx()||[],id=newBoardId();
   ix.push({id,name:tr('বোর্ড')+' '+nfmt(ix.length+1),created:Date.now(),updated:Date.now()});writeIdx(ix);
   Store.board.save(id,{cards:[],links:[],view:{x:0,y:0,k:1}});
   openBoard(id);
@@ -3546,7 +3555,8 @@ function thumbSVG(id){
   const d=Store.board.load(id);
   const cs=((d&&d.cards)||[]).filter(c=>c.type!=='widget');if(!cs.length)return '';
   const dim=c=>c.type==='widget'?({clock:[190,230],calendar:[240,190],month:[290,300],sticky:[200,200],quote:[270,170]}[c.kind]||[200,200]):c.type==='gallery'?[c.min?150:300,c.min?120:200]:c.type==='text'?(c.kind==='comment'?[36,36]:[c.kind==='headline'?200:140,34]):[250,c.min?60:70+(c.blocks||[]).length*42];
-  const bx=cs.map(c=>{const[w,h]=dim(c);return{c,x:c.x,y:c.y,w,h}});
+  const num=v=>{v=+v;return isFinite(v)?v:0};
+  const bx=cs.map(c=>{const[w,h]=dim(c).map(num);return{c,x:num(c.x),y:num(c.y),w,h}});
   const x0=Math.min(...bx.map(b=>b.x)),y0=Math.min(...bx.map(b=>b.y)),x1=Math.max(...bx.map(b=>b.x+b.w)),y1=Math.max(...bx.map(b=>b.y+b.h));
   const pad=40,W=x1-x0+pad*2,H=y1-y0+pad*2;
   const pos=Object.fromEntries(bx.map(b=>[b.c.id,b]));
@@ -3563,7 +3573,8 @@ function thumbSVG(id){
 }
 function menuPrevBg(b){
   b=b||{};
-  if(b.kind==='image'&&b.img)return `center/cover no-repeat url("${b.img.replace(/"/g,'%22')}")`;
+  if(b.kind==='image'&&b.img)return `center/cover no-repeat url("${String(b.img).replace(/\/g,'%5C').replace(/"/g,'%22').replace(/[
+]/g,'')}")`;
   if(b.kind==='color'&&b.color)return harmonyGradient(b.color);
   const p=PRESETS.find(x=>x.id===b.id);return p?p.css:'#efeee9';
 }
@@ -3604,7 +3615,7 @@ function importBundle(data){
   const bs=data&&data.app==='window-board'&&Array.isArray(data.boards)?data.boards:data&&Array.isArray(data.cards)?[{name:'',state:data}]:null;
   if(!bs||!bs.length||bs.some(b=>!b||!b.state||!Array.isArray(b.state.cards)))return 0;
   const ix=readIdx()||[];
-  bs.forEach((b,i)=>{const id='b'+Date.now().toString(36)+i;Store.board.save(id,b.state);ix.push({id,name:b.name||'',created:Date.now(),updated:Date.now()})});
+  bs.forEach(b=>{const id=newBoardId();Store.board.save(id,b.state);ix.push({id,name:b.name||'',created:Date.now(),updated:Date.now()})});
   writeIdx(ix);return bs.length;
 }
 function pickImport(){
@@ -3701,5 +3712,6 @@ document.querySelectorAll('.mtheme button').forEach(b=>b.onclick=()=>setMenuThem
 setLang(LANG);
 setTool('select');
 </script>
+<script src="cloud.js"></script>
 </body>
 </html>

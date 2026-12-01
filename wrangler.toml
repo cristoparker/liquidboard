@@ -1,0 +1,47 @@
+# Liquid Board — Cloudflare Worker (website + API + desktop update feed)
+# Full setup steps: DEPLOY.md
+name = "liquid-board"
+main = "server/src/index.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+# Website files. `npm run build:web` fills web-dist/ from index.html, cloud.js, fonts/, backgrounds/.
+[assets]
+directory = "./web-dist"
+binding = "ASSETS"
+
+# D1 database. Create it with:  npx wrangler d1 create liquid-board
+# then paste the printed database_id below.
+[[d1_databases]]
+binding = "DB"
+database_name = "liquid-board"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "server/migrations"
+
+# R2 bucket that holds the desktop installers + latest.yml for auto-update.
+# Create it with:  npx wrangler r2 bucket create liquid-board-updates
+# (Optional until you ship the first desktop update — comment this block out if you have no R2 yet.)
+[[r2_buckets]]
+binding = "UPDATES"
+bucket_name = "liquid-board-updates"
+
+[triggers]
+crons = ["17 3 * * *"]   # daily cleanup of expired sessions/tokens
+
+[vars]
+# Public https origin of the site, e.g. "https://liquidboard.app" (used for OAuth redirects and email links).
+# Leave empty to use whatever host the request came in on.
+PUBLIC_URL = ""
+# Extra origins allowed to call the API cross-origin (comma separated). The desktop app (app://liquid) is always allowed.
+ALLOWED_ORIGINS = ""
+REGISTRATION_OPEN = "true"
+MAX_BOARD_MB = "25"
+# Sender for password-reset / verification mail (needs the RESEND_API_KEY secret), e.g. "Liquid Board <no-reply@liquidboard.app>"
+MAIL_FROM = ""
+
+# Secrets (never put these in this file) — set with `npx wrangler secret put NAME`:
+#   GOOGLE_CLIENT_ID       Google OAuth "Web application" client id
+#   GOOGLE_CLIENT_SECRET   its secret
+#   ADMIN_TOKEN            long random string; protects POST /api/admin/releases
+#   RESEND_API_KEY         optional, enables password reset + email verification
+# For local `wrangler dev`, put the same names in a .dev.vars file (git-ignored).
