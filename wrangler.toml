@@ -31,7 +31,7 @@ crons = ["17 3 * * *"]   # daily cleanup of expired sessions/tokens
 [vars]
 # Public https origin of the site, e.g. "https://liquidboard.app" (used for OAuth redirects and email links).
 # Leave empty to use whatever host the request came in on.
-PUBLIC_URL = ""
+PUBLIC_URL = "https://liquidboard.devsuki.com"
 # Extra origins allowed to call the API cross-origin (comma separated). The desktop app (app://liquid) is always allowed.
 ALLOWED_ORIGINS = ""
 REGISTRATION_OPEN = "true"
