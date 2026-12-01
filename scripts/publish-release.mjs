@@ -78,7 +78,8 @@ if (!opt('skip-upload', false)) {
 }
 
 const min = opt('min', null);
-const body = { platform, version, notes: notes === true ? '' : notes, url: opt('url', '') || '' };
+// the "Open download page" button (used when auto-update can't run, e.g. unsigned macOS builds)
+const body = { platform, version, notes: notes === true ? '' : notes, url: (opt('url', '') || '') || apiBase + '/download' };
 if (min) { body.force = false; body.minVersion = min; }
 else body.force = !opt('optional', false);
 if (!body.force && !body.minVersion) body.minVersion = '0.0.0';

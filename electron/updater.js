@@ -89,7 +89,7 @@ const payload = () => ({
 function canAutoUpdate() { return !!(autoUpdater && app.isPackaged && cfg.updatesUrl); }
 
 function manualDownload() {
-  const url = (info && info.url) || cfg.apiBase;
+  const url = (info && info.url) || (cfg.apiBase ? cfg.apiBase + '/download' : '');
   if (url && /^https?:\/\//.test(url)) shell.openExternal(url);
 }
 
