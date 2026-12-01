@@ -10,7 +10,7 @@ const OUT = join(ROOT, 'web-dist');
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 
-for (const f of ['index.html', 'cloud.js']) cpSync(join(ROOT, f), join(OUT, f));
+for (const f of ['index.html', 'cloud.js', 'privacy.html']) cpSync(join(ROOT, f), join(OUT, f));
 for (const d of ['fonts', 'backgrounds']) cpSync(join(ROOT, d), join(OUT, d), { recursive: true });
 mkdirSync(join(OUT, 'build'), { recursive: true });
 cpSync(join(ROOT, 'build', 'icon.png'), join(OUT, 'build', 'icon.png'));
