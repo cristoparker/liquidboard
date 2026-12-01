@@ -3,6 +3,8 @@
 A macOS-style glassmorphic canvas board for productivity. Indie project, **v0.1.0 Beta**.
 Design by Tasrif Ibnmizan.
 
+**Live:** https://liquidboard.devsuki.com
+
 - `index.html` - the whole board app (single file, vanilla HTML/CSS/JS)
 - `cloud.js` - accounts + cloud sync, shared by the website and the desktop app
 - `server/` - Cloudflare Worker (API) + D1 migrations
