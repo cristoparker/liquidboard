@@ -39,7 +39,7 @@ ok(refused, 'someone without access cannot join the room');
 refused = false;
 try { await open(id, 'not-a-real-token'); } catch (_) { refused = true; }
 ok(refused, 'bad token cannot join');
-const http = await import('node:http');
+const http = await import(BASE.startsWith('https') ? 'node:https' : 'node:http');
 const r0 = await new Promise(res => {
   const rq = http.request(`${BASE}/api/boards/${id}/live`, { headers: { upgrade: 'websocket', connection: 'Upgrade', 'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==', 'sec-websocket-version': '13', origin: 'https://evil.example' } });
   rq.on('response', r => { res(r.statusCode); r.resume(); });
