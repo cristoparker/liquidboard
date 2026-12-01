@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'unsafe-inline' 'self'; script-src 'unsafe-inline'; font-src 'self'">
+<title>Liquid Board Update</title>
+<style>
+@font-face{font-family:"Sora";font-weight:800;src:url(../fonts/Sora-800.ttf) format("truetype")}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1f1e1d;user-select:none;-webkit-user-select:none}
+body{display:flex;align-items:center;justify-content:center;background:
+  radial-gradient(60% 55% at 86% 10%,rgba(140,188,245,.55),transparent 72%),
+  radial-gradient(55% 50% at 8% 95%,rgba(238,122,166,.35),transparent 72%),
+  linear-gradient(135deg,#e1e8fa,#f6e4f0)}
+.card{width:calc(100% - 36px);padding:30px 26px 24px;border-radius:28px;text-align:center;border:1px solid rgba(255,255,255,.85);
+  background:linear-gradient(150deg,rgba(255,255,255,.72),rgba(255,255,255,.45));backdrop-filter:blur(16px);
+  box-shadow:inset 1px 1px 1px -.5px #fff,0 30px 60px -24px rgba(20,20,60,.4)}
+.logo{width:96px;height:96px;display:block;margin:0 auto 4px;filter:drop-shadow(0 10px 18px rgba(20,20,60,.25))}
+.brand{font-family:"Sora",system-ui,sans-serif;font-weight:800;font-size:22px;letter-spacing:.01em;margin:6px 0 2px}
+h1{font-size:16px;margin:14px 0 6px;font-weight:650}
+.sub{font-size:13px;color:#5f5d57;line-height:1.5;margin:0}
+.ver{display:inline-flex;gap:8px;align-items:center;margin:14px 0 4px;padding:6px 12px;border-radius:999px;font-size:12.5px;background:rgba(255,255,255,.65);border:1px solid rgba(20,20,40,.08)}
+.ver b{color:#378add}
+.notes{margin:12px 0 0;max-height:96px;overflow:auto;text-align:left;font-size:12.5px;line-height:1.5;color:#4d4b46;white-space:pre-wrap;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.5);user-select:text;-webkit-user-select:text}
+.notes:empty{display:none}
+.bar{height:8px;margin:18px 0 6px;border-radius:99px;background:rgba(20,20,40,.08);overflow:hidden;display:none}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#5b9bea,#7c4dff);transition:width .25s}
+.pct{font-size:12px;color:#6b6962;min-height:16px;display:none}
+.busy .bar,.busy .pct{display:block}
+.err{display:none;margin:14px 0 0;padding:9px 11px;border-radius:12px;background:rgba(229,72,77,.1);color:#b4262b;font-size:12.5px;line-height:1.45}
+.err.show{display:block}
+.btns{display:flex;gap:10px;margin-top:20px}
+button{flex:1;height:44px;border:0;border-radius:14px;font:inherit;font-weight:650;font-size:14px;cursor:pointer}
+.primary{background:#1f1e1d;color:#fff}
+.primary:disabled{opacity:.5;cursor:default}
+.ghost{background:rgba(20,20,40,.07);color:#1f1e1d}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <img class="logo" src="../build/icon.png" alt="">
+  <div class="brand">Liquid Board</div>
+  <h1 id="title"></h1>
+  <p class="sub" id="sub"></p>
+  <div class="ver"><span id="cur"></span><span>→</span><b id="new"></b></div>
+  <div class="notes" id="notes"></div>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="pct" id="pct"></div>
+  <div class="err" id="err"></div>
+  <div class="btns">
+    <button class="ghost" id="later"></button>
+    <button class="primary" id="go"></button>
+  </div>
+</div>
+<script>
+const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'bn';
+const T = {
+  bn: { reqT: 'আপডেট করা প্রয়োজন', reqS: 'এই ভার্সনটি আর চালানো যাবে না। চালিয়ে যেতে নতুন ভার্সনে আপডেট করুন — আপনার সব বোর্ড নিরাপদ থাকবে।',
+        optT: 'নতুন আপডেট এসেছে', optS: 'Liquid Board-এর নতুন ভার্সন প্রস্তুত। এখনই আপডেট করুন।',
+        update: 'আপডেট করুন', later: 'পরে', quit: 'বন্ধ করুন', download: 'ডাউনলোড পেজ খুলুন', retry: 'আবার চেষ্টা করুন',
+        checking: 'আপডেট খোঁজা হচ্ছে…', downloading: 'ডাউনলোড হচ্ছে', installing: 'ইনস্টল হচ্ছে, অ্যাপটি আবার চালু হবে…',
+        manual: 'ব্রাউজারে ডাউনলোড পেজ খোলা হয়েছে। নতুন ভার্সন ইনস্টল করে অ্যাপটি আবার চালু করুন।',
+        missing: 'আপডেট ফাইল এখনও সার্ভারে নেই। একটু পরে আবার চেষ্টা করুন বা ডাউনলোড পেজ থেকে নিন।',
+        failed: 'স্বয়ংক্রিয় আপডেট হয়নি। ডাউনলোড পেজ থেকে নতুন ভার্সন নিন।' },
+  en: { reqT: 'Update required', reqS: 'This version can no longer be used. Update to the new version to continue — all your boards stay safe.',
+        optT: 'A new update is available', optS: 'A new version of Liquid Board is ready. Update now.',
+        update: 'Update', later: 'Later', quit: 'Quit', download: 'Open download page', retry: 'Try again',
+        checking: 'Checking for the update…', downloading: 'Downloading', installing: 'Installing — Liquid Board will restart…',
+        manual: 'The download page opened in your browser. Install the new version, then start Liquid Board again.',
+        missing: 'The update files aren’t on the server yet. Try again in a bit, or get it from the download page.',
+        failed: 'The automatic update didn’t work. Get the new version from the download page.' }
+}[lang];
+const $ = id => document.getElementById(id);
+let info = LBUpdate.info(), mode = 'idle';
+
+function mb(n) { return (n / 1048576).toFixed(1) + ' MB'; }
+function paint() {
+  $('title').textContent = info.forced ? T.reqT : T.optT;
+  $('sub').textContent = info.forced ? T.reqS : T.optS;
+  $('cur').textContent = 'v' + info.current;
+  $('new').textContent = 'v' + (info.latest || '?');
+  $('notes').textContent = info.notes || '';
+  $('later').textContent = info.forced ? T.quit : T.later;
+  if (mode === 'idle') $('go').textContent = T.update;
+}
+function setErr(msg) { $('err').textContent = msg || ''; $('err').classList.toggle('show', !!msg); }
+
+$('go').onclick = () => {
+  if (mode === 'failed' || mode === 'manual') { LBUpdate.download(); return; }
+  setErr(''); LBUpdate.start();
+};
+$('later').onclick = () => info.forced ? LBUpdate.quit() : LBUpdate.later();
+
+LBUpdate.onInfo(i => { info = i; paint(); });
+LBUpdate.onState(s => {
+  const card = $('card'), go = $('go');
+  mode = s.state;
+  card.classList.toggle('busy', s.state === 'downloading' || s.state === 'installing' || s.state === 'checking');
+  go.disabled = s.state === 'downloading' || s.state === 'installing' || s.state === 'checking';
+  $('later').disabled = s.state === 'installing';
+  if (s.state === 'checking') { $('pct').textContent = T.checking; $('fill').style.width = '4%'; }
+  if (s.state === 'downloading') {
+    $('fill').style.width = Math.max(4, s.percent || 0) + '%';
+    $('pct').textContent = T.downloading + ' · ' + (s.percent || 0) + '%' + (s.total ? ' · ' + mb(s.transferred || 0) + ' / ' + mb(s.total) : '');
+  }
+  if (s.state === 'installing') { $('fill').style.width = '100%'; $('pct').textContent = T.installing; }
+  if (s.state === 'manual') { setErr(''); $('sub').textContent = T.manual; go.textContent = T.download; }
+  if (s.state === 'error') {
+    mode = 'failed';
+    setErr(s.message === 'missing' ? T.missing : T.failed + (s.message ? '\n(' + s.message + ')' : ''));
+    go.textContent = T.download;
+  }
+});
+paint();
+</script>
+</body>
+</html>

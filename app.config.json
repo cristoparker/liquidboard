@@ -1,0 +1,4 @@
+{
+  "apiBase": "https://liquid-board.YOUR-SUBDOMAIN.workers.dev",
+  "updatesUrl": "https://liquid-board.YOUR-SUBDOMAIN.workers.dev/updates/"
+}

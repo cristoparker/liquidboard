@@ -9,18 +9,27 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "build:mac": "electron-builder --mac",
-    "build:win": "electron-builder --win",
-    "build:all": "electron-builder --mac --win"
+    "build:web": "node scripts/build-web.mjs",
+    "dev:web": "node scripts/build-web.mjs && wrangler dev",
+    "db:migrate:local": "wrangler d1 migrations apply liquid-board --local",
+    "db:migrate": "wrangler d1 migrations apply liquid-board --remote",
+    "deploy": "node scripts/build-web.mjs && wrangler deploy",
+    "build:mac": "electron-builder --mac --config electron-builder.config.js",
+    "build:win": "electron-builder --win --config electron-builder.config.js",
+    "build:all": "electron-builder --mac --win --config electron-builder.config.js",
+    "release": "node scripts/publish-release.mjs"
   },
-  "build": {
-    "appId": "app.liquidboard.desktop",
-    "productName": "Liquid Board",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["index.html", "fonts/**", "backgrounds/**", "electron/**", "package.json"],
-    "mac": { "category": "public.app-category.productivity", "icon": "build/icon.png", "target": [{ "target": "dmg", "arch": ["arm64", "x64"] }, { "target": "zip", "arch": ["arm64", "x64"] }] },
-    "win": { "icon": "build/icon.png", "signAndEditExecutable": false, "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "zip", "arch": ["x64"] }] },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8",
+    "wrangler": "^4.169.1"
   },
-  "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.1.8" }
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "allowScripts": {
+    "electron@33.4.11": true,
+    "esbuild@0.28.2": true,
+    "workerd@1.20261127.1": true
+  }
 }

@@ -1,5 +1,5 @@
 /* Copies the website files into web-dist/ for Cloudflare Workers static assets.
-   Run: npm run build:web   (wrangler deploy runs it automatically via [build] is not used; `npm run deploy` does both) */
+   Run: npm run build:web   (npm run deploy and npm run dev:web run it for you) */
 import { cpSync, mkdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

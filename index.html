@@ -3573,8 +3573,7 @@ function thumbSVG(id){
 }
 function menuPrevBg(b){
   b=b||{};
-  if(b.kind==='image'&&b.img)return `center/cover no-repeat url("${String(b.img).replace(/\/g,'%5C').replace(/"/g,'%22').replace(/[
-]/g,'')}")`;
+  if(b.kind==='image'&&b.img)return `center/cover no-repeat url("${String(b.img).replace(/\\/g,'%5C').replace(/"/g,'%22').replace(/[\r\n]/g,'')}")`;
   if(b.kind==='color'&&b.color)return harmonyGradient(b.color);
   const p=PRESETS.find(x=>x.id===b.id);return p?p.css:'#efeee9';
 }

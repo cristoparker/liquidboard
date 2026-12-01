@@ -6,3 +6,8 @@ landing/
 compare-title.png
 build/demo-data.json
 .DS_Store
+
+# Cloudflare
+web-dist/
+.wrangler/
+.dev.vars

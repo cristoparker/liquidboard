@@ -98,6 +98,8 @@
     const id = newBoardId();
     saveLocalBoard(id, JSON.parse(JSON.stringify(st)), { name, created: Date.now(), updated: Date.now() });
     meta.boards[id] = { rev: 0, owner: user() && user().id, dirty: true, name, sig: '' };
+    again = true;                     // upload the copy right after the current sync pass
+    if (!BOARD_ID) setTimeout(() => renderMenu(), 0);
     return id;
   }
   const conflictName = n => (n || L('আমার বোর্ড', 'My board')) + ' ' + L('(কনফ্লিক্ট কপি)', '(conflict copy)');
