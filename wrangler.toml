@@ -5,7 +5,13 @@ main = "server/src/index.js"
 compatibility_date = "2025-09-01"
 workers_dev = true
 
-# Website files. `npm run build:web` fills web-dist/ from index.html, cloud.js, fonts/, backgrounds/.
+# `wrangler deploy` / `wrangler dev` first run this, which fills web-dist/ from index.html, cloud.js, fonts/, backgrounds/.
+# So a plain `npx wrangler deploy` (e.g. Cloudflare Workers Builds) always ships the current website files.
+[build]
+command = "node scripts/build-web.mjs"
+watch_dir = ["index.html", "cloud.js", "scripts"]
+
+# Website files
 [assets]
 directory = "./web-dist"
 binding = "ASSETS"
